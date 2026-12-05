@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Marcins JSFX" commit="d9e2677f59945f5af4d9578be56437aeb3752631">
+<index version="1" name="Marcins JSFX" commit="54046b9379a4f910f050cb738125bcb966842947">
   <category name="Allpass">
     <reapack name="Allpass.jsfx" type="effect" desc="Allpass filter">
       <metadata>
@@ -72,6 +72,34 @@
       </version>
     </reapack>
   </category>
+  <category name="IFHSS">
+    <reapack name="IFHSS.jsfx" type="effect" desc="I F* HATE SAMPLERS SAMPLER (IFHSS)">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 I F* HATE SAMPLERS SAMPLER (IFHSS)\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Drop one or more audio files (straight from REAPER's Media Explorer, or from Explorer/Finder) onto the plugin window. Long files containing many one-shots (e.g. 20 footstep variations in one take) are split automatically with onset detection. Incoming MIDI notes then cycle through the detected hits (sequential, random, random-without-repeat or key-mapped).\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Companion actions "IFHSS - Load Media Explorer selection" and "IFHSS - Append Media Explorer selection" send the files selected in the Media Explorer to the sampler on the selected track (needs js_ReaScriptAPI for reading the Media Explorer selection; falls back to selected items / a file dialog).\par}
+}
+]]></description>
+        <link rel="website">https://github.com/MartinS9001/ReaJSFX</link>
+      </metadata>
+      <version name="1.4.0" author="Marcin Sobczak" time="2026-12-05T08:43:34Z">
+        <changelog><![CDATA[- Renamed to "I F* HATE SAMPLERS SAMPLER" (IFHSS): file is now IFHSS/IFHSS.jsfx and the
+  companion actions are "IFHSS - ...". Projects using the old OnsetRRSampler need the FX re-added.
+- New Pitch control: granular pitch shift that keeps the length, next to Rate (varispeed)
+- "Pitch mods" switch: key tracking, random pitch and pitch bend act on Rate or on Pitch
+- Grain size control for the pitch shifter
+- Random pitch range raised to +/- 2400 cents
+- Rate display shows the speed factor]]></changelog>
+        <source>https://github.com/MartinS9001/ReaJSFX/raw/1fb19e30e533955a16d0610c7ca42c065f44e550/IFHSS/IFHSS.jsfx</source>
+        <source main="main mediaexplorer" type="script" file="IFHSS - Load Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/1fb19e30e533955a16d0610c7ca42c065f44e550/IFHSS/IFHSS%20-%20Load%20Media%20Explorer%20selection.lua</source>
+        <source main="main mediaexplorer" type="script" file="IFHSS - Append Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/1fb19e30e533955a16d0610c7ca42c065f44e550/IFHSS/IFHSS%20-%20Append%20Media%20Explorer%20selection.lua</source>
+      </version>
+    </reapack>
+  </category>
   <category name="LowPassFilter">
     <reapack name="LPF.jsfx" type="effect" desc="Simple Low pass filter">
       <metadata>
@@ -87,60 +115,6 @@
       <version name="1.0.0" author="Marcin Sobczak" time="2019-06-23T10:42:25Z">
         <changelog><![CDATA[Initial release]]></changelog>
         <source>https://github.com/MartinS9001/ReaJSFX/raw/2550cdbabdfdce70b65c1381aa55e84c12ed0e37/LowPassFilter/LPF.jsfx</source>
-      </version>
-    </reapack>
-  </category>
-  <category name="OnsetRRSampler">
-    <reapack name="OnsetRRSampler.jsfx" type="effect" desc="Onset Round-Robin Sampler">
-      <metadata>
-        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
-{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
-\widowctrl\hyphauto
-
-{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 Onset Round-Robin Sampler\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Drop one or more audio files (straight from REAPER's Media Explorer, or from Explorer/Finder) onto the plugin window. Long files containing many one-shots (e.g. 20 footstep variations in one take) are split automatically with onset detection. Incoming MIDI notes then cycle through the detected hits (sequential, random, random-without-repeat or key-mapped).\par}
-{\pard \ql \f0 \sa180 \li0 \fi0 Companion actions "OnsetRR - Load Media Explorer selection" and "OnsetRR - Append Media Explorer selection" send the files selected in the Media Explorer to the sampler on the selected track (needs js_ReaScriptAPI for reading the Media Explorer selection; falls back to selected items / a file dialog).\par}
-}
-]]></description>
-        <link rel="website">https://github.com/MartinS9001/ReaJSFX</link>
-      </metadata>
-      <version name="1.0.0" author="Marcin Sobczak" time="2026-10-31T10:50:21Z">
-        <changelog><![CDATA[Initial release]]></changelog>
-        <source>https://github.com/MartinS9001/ReaJSFX/raw/dfd4f8e4e751f3c8ca8914b38c02b373ebd0ee58/OnsetRRSampler/OnsetRRSampler.jsfx</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Load Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/dfd4f8e4e751f3c8ca8914b38c02b373ebd0ee58/OnsetRRSampler/OnsetRR%20-%20Load%20Media%20Explorer%20selection.lua</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Append Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/dfd4f8e4e751f3c8ca8914b38c02b373ebd0ee58/OnsetRRSampler/OnsetRR%20-%20Append%20Media%20Explorer%20selection.lua</source>
-      </version>
-      <version name="1.0.1" author="Marcin Sobczak" time="2026-11-03T07:44:41Z">
-        <changelog><![CDATA[- Fix memory corruption (loud noise bursts) after re-analysing/re-importing while voices had played
-- Output safety guard against NaN/runaway levels]]></changelog>
-        <source>https://github.com/MartinS9001/ReaJSFX/raw/fbc480a1f27badd9465bd2bd34730d4d73524792/OnsetRRSampler/OnsetRRSampler.jsfx</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Load Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/fbc480a1f27badd9465bd2bd34730d4d73524792/OnsetRRSampler/OnsetRR%20-%20Load%20Media%20Explorer%20selection.lua</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Append Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/fbc480a1f27badd9465bd2bd34730d4d73524792/OnsetRRSampler/OnsetRR%20-%20Append%20Media%20Explorer%20selection.lua</source>
-      </version>
-      <version name="1.1.0" author="Marcin Sobczak" time="2026-11-03T11:55:43Z">
-        <changelog><![CDATA[- Attack parameter (initial envelope fade-in)
-- Playback rate control (semitones, applies live to playing notes)
-- MIDI pitch bend bends the playback rate (adjustable range)
-- Fix memory corruption (loud noise bursts) after re-analysing/re-importing while voices had played
-- Output safety guard against NaN/runaway levels]]></changelog>
-        <source>https://github.com/MartinS9001/ReaJSFX/raw/798a6ae9e079624e7ee7adeee9b3b830c3b1f0b3/OnsetRRSampler/OnsetRRSampler.jsfx</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Load Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/798a6ae9e079624e7ee7adeee9b3b830c3b1f0b3/OnsetRRSampler/OnsetRR%20-%20Load%20Media%20Explorer%20selection.lua</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Append Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/798a6ae9e079624e7ee7adeee9b3b830c3b1f0b3/OnsetRRSampler/OnsetRR%20-%20Append%20Media%20Explorer%20selection.lua</source>
-      </version>
-      <version name="1.2.0" author="Marcin Sobczak" time="2026-11-04T09:07:32Z">
-        <changelog><![CDATA[- New note-off mode "Jump to tail": on note-off the playback cursor crossfades to the
-  ending part of the slice (length set by "Tail length", blend time by "Tail crossfade")]]></changelog>
-        <source>https://github.com/MartinS9001/ReaJSFX/raw/eb90286d47c7d91f7cc071db7535b72d60859fa0/OnsetRRSampler/OnsetRRSampler.jsfx</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Load Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/eb90286d47c7d91f7cc071db7535b72d60859fa0/OnsetRRSampler/OnsetRR%20-%20Load%20Media%20Explorer%20selection.lua</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Append Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/eb90286d47c7d91f7cc071db7535b72d60859fa0/OnsetRRSampler/OnsetRR%20-%20Append%20Media%20Explorer%20selection.lua</source>
-      </version>
-      <version name="1.3.0" author="Marcin Sobczak" time="2026-11-04T09:31:14Z">
-        <changelog><![CDATA[- All settings are now shown in the plugin window as a grouped control panel
-  (drag / mouse wheel to change, Shift = fine, double-click or right-click = default).
-  REAPER's slider list is hidden; the parameters remain automatable.]]></changelog>
-        <source>https://github.com/MartinS9001/ReaJSFX/raw/194992ead835de168d4df3f24c72c858ff2ed8ea/OnsetRRSampler/OnsetRRSampler.jsfx</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Load Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/194992ead835de168d4df3f24c72c858ff2ed8ea/OnsetRRSampler/OnsetRR%20-%20Load%20Media%20Explorer%20selection.lua</source>
-        <source main="main mediaexplorer" type="script" file="OnsetRR - Append Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/194992ead835de168d4df3f24c72c858ff2ed8ea/OnsetRRSampler/OnsetRR%20-%20Append%20Media%20Explorer%20selection.lua</source>
       </version>
     </reapack>
   </category>
