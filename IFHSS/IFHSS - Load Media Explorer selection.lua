@@ -163,9 +163,9 @@ local function find_sampler()
   local candidates = {
     "JS:I F* HATE SAMPLERS SAMPLER (IFHSS)",
     "I F* HATE SAMPLERS SAMPLER (IFHSS)",
-    "JS:OnsetRRSampler/OnsetRRSampler.jsfx",
-    "JS:Marcins JSFX/OnsetRRSampler/OnsetRRSampler.jsfx",
-    "JS:ReaJSFX/OnsetRRSampler/OnsetRRSampler.jsfx",
+    "JS:IFHSS/IFHSS.jsfx",
+    "JS:Marcins JSFX/IFHSS/IFHSS.jsfx",
+    "JS:ReaJSFX/IFHSS/IFHSS.jsfx",
   }
   for _, c in ipairs(candidates) do
     local fx = reaper.TrackFX_AddByName(tr, c, false, -1)

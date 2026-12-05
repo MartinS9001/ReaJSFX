@@ -15,7 +15,8 @@ about:
   for reading the Media Explorer selection; falls back to selected items /
   a file dialog).
 changelog:
-  - Renamed to "I F* HATE SAMPLERS SAMPLER" (IFHSS); companion actions renamed to "IFHSS - ..."
+  - Renamed to "I F* HATE SAMPLERS SAMPLER" (IFHSS): file is now IFHSS/IFHSS.jsfx and the
+    companion actions are "IFHSS - ...". Projects using the old OnsetRRSampler need the FX re-added.
   - New Pitch control: granular pitch shift that keeps the length, next to Rate (varispeed)
   - "Pitch mods" switch: key tracking, random pitch and pitch bend act on Rate or on Pitch
   - Grain size control for the pitch shifter

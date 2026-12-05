@@ -31,7 +31,7 @@ In the Reaper resource folder go to effects and copy downloaded effects into the
 
 # I F* HATE SAMPLERS SAMPLER (IFHSS)
 
-`OnsetRRSampler/OnsetRRSampler.jsfx` (shown in REAPER as *I F\* HATE SAMPLERS SAMPLER (IFHSS)*) is a MIDI sampler that cuts a recording into one-shots for you and cycles through them as round robins.
+`IFHSS/IFHSS.jsfx` (shown in REAPER as *I F\* HATE SAMPLERS SAMPLER (IFHSS)*) is a MIDI sampler that cuts a recording into one-shots for you and cycles through them as round robins.
 
 * **Load from the Media Explorer:** drag one or more files from the Media Explorer (or from Explorer/Finder) onto the plugin window. Hold **Shift** while dropping, or turn on *Append on drop*, to add files to the ones already loaded.
 * **Automatic onset detection:** a long file with many hits (e.g. 20 footstep variations) is split into separate slices. Adjust *Onset sensitivity*, *Gate threshold*, *Min. time between hits*, *Pre-roll* and *Trim silent tails* until the markers fit. The analysis runs again when you change any of these.
