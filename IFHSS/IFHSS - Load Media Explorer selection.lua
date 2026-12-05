@@ -1,10 +1,10 @@
 -- @noindex
 --[[
-  OnsetRR - Load Media Explorer selection
-  Companion action for the "Onset Round-Robin Sampler" JSFX (ReaJSFX).
+  IFHSS - Load Media Explorer selection
+  Companion action for the "I F* HATE SAMPLERS SAMPLER" (IFHSS) JSFX (ReaJSFX).
 
   Sends the files currently selected in REAPER's Media Explorer to the
-  Onset RR Sampler instance on the selected track (or the focused FX window).
+  IFHSS instance on the selected track (or the focused FX window).
   The sampler then splits them into one-shots with onset detection.
 
   Where the files come from (first match wins):
@@ -13,27 +13,27 @@
     3. A file-open dialog
 
   Which sampler receives them (first match wins):
-    1. The focused FX window, if it is an Onset RR Sampler
-    2. The first Onset RR Sampler on the selected track(s)
-    3. A new Onset RR Sampler inserted on the first selected track
+    1. The focused FX window, if it is an IFHSS sampler
+    2. The first IFHSS sampler on the selected track(s)
+    3. A new IFHSS sampler inserted on the first selected track
 
   Tip: add this script to the "Media Explorer" section of the action list and
   give it a shortcut, so you can fire it while browsing sounds.
 
-  Set ONSETRR_APPEND = true before running (see the "Append" variant) to add
+  Set IFHSS_APPEND = true before running (see the "Append" variant) to add
   the files to the sampler's current content instead of replacing it.
 ]]
 
 local GMEM_NAME   = "ReaJSFX_OnsetRR"
-local FX_PATTERN  = "Onset Round%-Robin Sampler"
+local FX_PATTERNS = { "HATE SAMPLERS SAMPLER", "Onset Round%-Robin Sampler" }  -- current and pre-1.4 name
 local PARAM_MATCH = "Remote load"
-local APPEND      = ONSETRR_APPEND == true
+local APPEND      = IFHSS_APPEND == true
 local MAX_FILES   = 64
 
 local sep = package.config:sub(1, 1)
 
 local function msg(s)
-  reaper.ShowMessageBox(s, "Onset RR Sampler", 0)
+  reaper.ShowMessageBox(s, "IFHSS", 0)
 end
 
 local function file_exists(p)
@@ -126,7 +126,7 @@ end
 -- 3. File dialog
 ---------------------------------------------------------------------------
 local function dialog_file()
-  local ok, fn = reaper.GetUserFileNameForRead("", "Onset RR Sampler - choose audio file", "")
+  local ok, fn = reaper.GetUserFileNameForRead("", "IFHSS - choose audio file", "")
   if ok and file_exists(fn) then return { fn } end
   return nil
 end
@@ -136,7 +136,11 @@ end
 ---------------------------------------------------------------------------
 local function is_sampler(track, fx)
   local _, name = reaper.TrackFX_GetFXName(track, fx, "")
-  return name and name:find(FX_PATTERN) ~= nil
+  if not name then return false end
+  for _, pat in ipairs(FX_PATTERNS) do
+    if name:find(pat) then return true end
+  end
+  return false
 end
 
 local function find_sampler()
@@ -157,11 +161,11 @@ local function find_sampler()
   local tr = reaper.GetSelectedTrack(0, 0)
   if not tr then return nil end
   local candidates = {
-    "JS:Onset Round-Robin Sampler",
-    "Onset Round-Robin Sampler",
-    "JS:OnsetRRSampler/OnsetRRSampler.jsfx",
-    "JS:Marcins JSFX/OnsetRRSampler/OnsetRRSampler.jsfx",
-    "JS:ReaJSFX/OnsetRRSampler/OnsetRRSampler.jsfx",
+    "JS:I F* HATE SAMPLERS SAMPLER (IFHSS)",
+    "I F* HATE SAMPLERS SAMPLER (IFHSS)",
+    "JS:IFHSS/IFHSS.jsfx",
+    "JS:Marcins JSFX/IFHSS/IFHSS.jsfx",
+    "JS:ReaJSFX/IFHSS/IFHSS.jsfx",
   }
   for _, c in ipairs(candidates) do
     local fx = reaper.TrackFX_AddByName(tr, c, false, -1)
@@ -197,7 +201,7 @@ local function main()
 
   local tr, fx = find_sampler()
   if not tr then
-    msg("Select a track (with or without an Onset Round-Robin Sampler on it) first.")
+    msg("Select a track (with or without an IFHSS sampler on it) first.")
     return
   end
   local param = find_param(tr, fx)
@@ -229,4 +233,4 @@ end
 
 reaper.Undo_BeginBlock()
 main()
-reaper.Undo_EndBlock("Onset RR Sampler: load files", -1)
+reaper.Undo_EndBlock("IFHSS: load files", -1)

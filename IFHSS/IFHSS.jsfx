@@ -1,29 +1,33 @@
-desc: Onset Round-Robin Sampler
-version: 1.3.0
+desc: I F* HATE SAMPLERS SAMPLER (IFHSS)
+version: 1.4.0
 author: Marcin Sobczak
 about:
-  # Onset Round-Robin Sampler
+  # I F* HATE SAMPLERS SAMPLER (IFHSS)
   Drop one or more audio files (straight from REAPER's Media Explorer, or from
   Explorer/Finder) onto the plugin window. Long files containing many one-shots
   (e.g. 20 footstep variations in one take) are split automatically with onset
   detection. Incoming MIDI notes then cycle through the detected hits
   (sequential, random, random-without-repeat or key-mapped).
 
-  Companion actions "OnsetRR - Load Media Explorer selection" and
-  "OnsetRR - Append Media Explorer selection" send the files selected in the
+  Companion actions "IFHSS - Load Media Explorer selection" and
+  "IFHSS - Append Media Explorer selection" send the files selected in the
   Media Explorer to the sampler on the selected track (needs js_ReaScriptAPI
   for reading the Media Explorer selection; falls back to selected items /
   a file dialog).
 changelog:
-  - All settings are now shown in the plugin window as a grouped control panel
-    (drag / mouse wheel to change, Shift = fine, double-click or right-click = default).
-    REAPER's slider list is hidden; the parameters remain automatable.
+  - Renamed to "I F* HATE SAMPLERS SAMPLER" (IFHSS): file is now IFHSS/IFHSS.jsfx and the
+    companion actions are "IFHSS - ...". Projects using the old OnsetRRSampler need the FX re-added.
+  - New Pitch control: granular pitch shift that keeps the length, next to Rate (varispeed)
+  - "Pitch mods" switch: key tracking, random pitch and pitch bend act on Rate or on Pitch
+  - Grain size control for the pitch shifter
+  - Random pitch range raised to +/- 2400 cents
+  - Rate display shows the speed factor
 provides:
-  [script main=main,mediaexplorer] OnsetRR - Load Media Explorer selection.lua
-  [script main=main,mediaexplorer] OnsetRR - Append Media Explorer selection.lua
+  [script main=main,mediaexplorer] IFHSS - Load Media Explorer selection.lua
+  [script main=main,mediaexplorer] IFHSS - Append Media Explorer selection.lua
 link: https://github.com/MartinS9001/ReaJSFX
 
-// (C) 2026, Marcin Sobczak. "Onset Round-Robin Sampler"
+// (C) 2026, Marcin Sobczak. "I F* HATE SAMPLERS SAMPLER" (IFHSS)
 // Released under the GPL License: http://www.gnu.org/licenses/gpl.html
 //
 // Usage
@@ -50,7 +54,7 @@ slider8:0<0,127,1>-Lowest note
 slider9:127<0,127,1>-Highest note
 slider10:0<0,1,1{Off,On}>-Pitch follows key
 slider11:60<0,127,1>-Root note
-slider12:0<0,200,1>-Random pitch (+/- cents)
+slider12:0<0,2400,1>-Random pitch (+/- cents)
 slider13:0<0,12,0.1>-Random gain (+/- dB)
 slider14:50<0,100,1>-Velocity sensitivity (%)
 slider15:0<0,2,1{One-shot (ignore),Release,Jump to tail}>-Note-off
@@ -59,10 +63,13 @@ slider17:0<-48,12,0.1>-Volume (dB)
 slider18:16<1,32,1>-Polyphony
 slider19:0.5<0,2000,0.1>-Attack (ms)
 slider20:0<0,1000000,1>-Remote load (internal)
-slider21:0<-24,24,0.01>-Playback rate (semitones)
+slider21:0<-24,24,0.01>-Playback rate / varispeed (semitones)
 slider22:2<0,24,1>-Pitch bend range (semitones)
 slider23:150<1,5000,1>-Tail length (ms)
 slider24:20<1,500,1>-Tail crossfade (ms)
+slider25:0<-24,24,0.01>-Pitch shift, keeps length (semitones)
+slider26:0<0,1,1{Rate (varispeed),Pitch (keep length)}>-Key / random / bend pitch acts on
+slider27:40<10,200,1>-Grain size (ms)
 
 options:gmem=ReaJSFX_OnsetRR
 options:maxmem=33554432
@@ -79,7 +86,7 @@ ext_noinit = 1;
 MAXFILES   = 64;
 MAXSL      = 1024;
 NV         = 40;        // voice slots (polyphony + room for fading voices)
-VF         = 12;        // fields per voice (10 = outgoing cursor, 11 = crossfade amount)
+VF         = 16;        // fields per voice (10 outgoing cursor, 11 crossfade, 12 pitch ratio, 13 grain phase, 14 slice start)
 EVQMAX     = 512;
 PEAKN      = 2048;
 
@@ -91,8 +98,8 @@ SL_START   = 2000;
 SL_END     = 3100;
 SL_FILE    = 4200;
 SHUF       = 5300;
-VOICE      = 6400;      // NV*VF = 480
-EVQ        = 7000;      // EVQMAX*4 = 2048
+VOICE      = 6400;      // NV*VF = 640
+EVQ        = 7100;      // EVQMAX*4 = 2048
 PEAK       = 10000;     // PEAKN
 SV_FILE    = 13000;
 SV_S       = 14100;
@@ -115,7 +122,7 @@ req_load = req_restore = req_append = req_clear = req_redetect = 0;
 req_edit = 0; req_audition = 0;
 redetect_pending = 0; blk_time = 0;
 slices_sig = -1; last_trig = slider20;
-pb_val = 0; rate_mul = 1;
+pb_val = 0; speed_mul = 1; pitch_mul = 1; gr_l = 0; gr_r = 0;
 memset(VOICE, 0, NV*VF);
 strcpy(#status, "Drop audio files here (from Media Explorer, Explorer or Finder)");
 
@@ -485,15 +492,19 @@ function start_voice(s, note, vel) local(i, v, cnt, oldest, oldage, anyold, anya
 
     v = VOICE + free*VF;
     fi = SL_FILE[s];
-    pitch = slider10 ? 2 ^ ((note - slider11) / 12) : 1;
-    slider12 > 0 ? pitch *= 2 ^ ((rand(2) - 1) * slider12 / 1200);
+    // key tracking + random pitch, in octaves; routed to Rate or Pitch by slider26
+    pitch = slider10 ? (note - slider11) / 12 : 0;
+    slider12 > 0 ? pitch += (rand(2) - 1) * slider12 / 1200;
     g = vol * (1 - velsens + velsens * sqr(vel / 127));
     slider13 > 0 ? g *= 10 ^ ((rand(2) - 1) * slider13 / 20);
     vcounter += 1;
     v[0] = 1;
     v[1] = SL_START[s];
     v[2] = SL_END[s];
-    v[3] = FILE_RATE[fi] / srate * pitch;
+    v[3] = FILE_RATE[fi] / srate * (slider26 == 0 ? 2 ^ pitch : 1);   // read speed
+    v[12] = slider26 == 1 ? 2 ^ pitch : 1;                            // pitch ratio (granular)
+    v[13] = 0;                                                       // grain phase
+    v[14] = SL_START[s];
     v[4] = g;
     v[5] = 0;
     v[6] = 0;
@@ -549,6 +560,44 @@ function queue_event(ofs, t, a, b) local(e)
   );
 );
 
+// live rate / pitch multipliers (Rate & Pitch sliders + pitch bend routed by slider26)
+function apply_bend()
+(
+  speed_mul = 2 ^ ((slider21 + (slider26 == 0 ? pb_val * slider22 : 0)) / 12);
+  pitch_mul = 2 ^ ((slider25 + (slider26 == 1 ? pb_val * slider22 : 0)) / 12);
+);
+
+// plain interpolated read at source position pos -> rd_l, rd_r
+function plain_read(pos) local(ip, fr, q)
+(
+  ip = pos | 0; fr = pos - ip; q = BUF + ip*2;
+  rd_l = q[0] + (q[2] - q[0]) * fr;
+  rd_r = q[1] + (q[3] - q[1]) * fr;
+);
+
+// granular pitch shift that keeps the length: two Hann-windowed taps around the
+// anchor (which advances at the normal read speed) read at speed*ratio.
+// Taps outside [lo, hi) are silent so no audio leaks in from neighbouring slices.
+function grain_read(anc, ratio, step, ph, lo, hi) local(k, phk, w, pos)
+(
+  rd_l = 0; rd_r = 0;
+  k = 0;
+  loop(2,
+    phk = ph + k * 0.5;
+    phk >= 1 ? phk -= 1;
+    w = sin(phk * 3.14159265358979);
+    w *= w;
+    pos = anc + (ratio - 1) * (phk - 0.5) * grain_len * step;
+    pos >= lo && pos < hi - 1 ? (
+      plain_read(pos);
+      gr_l += w * rd_l; gr_r += w * rd_r;
+    );
+    k += 1;
+  );
+  rd_l = gr_l; rd_r = gr_r;
+  gr_l = 0; gr_r = 0;
+);
+
 function update_params()
 (
   vol      = 10 ^ (slider17 / 20);
@@ -556,7 +605,9 @@ function update_params()
   rel_inc  = 1 / max(1, slider16 * 0.001 * srate);
   fast_rel = 1 / max(1, 0.003 * srate);
   att_inc  = 1 / max(1, slider19 * 0.001 * srate);   // 0 ms -> instant
-  rate_mul = 2 ^ ((slider21 + pb_val * slider22) / 12);
+  apply_bend();
+  grain_len = max(16, slider27 * 0.001 * srate);
+  gr_inc   = 1 / grain_len;
   endfade_len = max(1, 0.004 * srate);
   xf_inc   = 1 / max(1, slider24 * 0.001 * srate);
   slider9 < slider8 ? slider9 = slider8;
@@ -582,7 +633,7 @@ function def_p(sl, mn, mx, st, df, dec, kind, grp, label, unit) local(d)
 );
 function opt(k, i, txt) ( strcpy(600 + k*8 + i, txt); );
 
-strcpy(590, "DETECTION"); strcpy(591, "PLAYBACK"); strcpy(592, "ENVELOPE / NOTE-OFF"); strcpy(593, "MIDI / HUMANIZE");
+strcpy(590, "DETECTION"); strcpy(591, "PLAYBACK"); strcpy(592, "ENVELOPE / VOICES"); strcpy(593, "MIDI / HUMANIZE");
 
 def_p(1, 1, 30, 0.5, 9, 1, 0, 0, "Sensitivity", "dB");
 def_p(2, -90, -10, 1, -45, 0, 0, 0, "Gate", "dB");
@@ -592,23 +643,26 @@ k = def_p(5, 0, 1, 1, 1, 0, 1, 0, "Trim tails", ""); opt(k, 0, "Off"); opt(k, 1,
 
 k = def_p(6, 0, 3, 1, 2, 0, 1, 1, "Mode", "");
 opt(k, 0, "Sequential"); opt(k, 1, "Random"); opt(k, 2, "No repeat"); opt(k, 3, "Key-mapped");
-def_p(21, -24, 24, 0.01, 0, 2, 0, 1, "Rate", "st");
+K_RATE = def_p(21, -24, 24, 0.01, 0, 2, 0, 1, "Rate", "st");
+def_p(25, -24, 24, 0.01, 0, 2, 0, 1, "Pitch", "st");
+k = def_p(26, 0, 1, 1, 0, 0, 1, 1, "Pitch mods", ""); opt(k, 0, "Rate (tape)"); opt(k, 1, "Pitch shift");
+def_p(27, 10, 200, 1, 40, 0, 0, 1, "Grain", "ms");
 k = def_p(10, 0, 1, 1, 0, 0, 1, 1, "Follow key", ""); opt(k, 0, "Off"); opt(k, 1, "On");
 def_p(11, 0, 127, 1, 60, 0, 2, 1, "Root note", "");
-def_p(18, 1, 32, 1, 16, 0, 0, 1, "Polyphony", "");
-def_p(17, -48, 12, 0.1, 0, 1, 0, 1, "Volume", "dB");
 
 def_p(19, 0, 2000, 0.1, 0.5, 1, 0, 2, "Attack", "ms");
 k = def_p(15, 0, 2, 1, 0, 0, 1, 2, "Note-off", ""); opt(k, 0, "One-shot"); opt(k, 1, "Release"); opt(k, 2, "Jump to tail");
 def_p(16, 1, 2000, 1, 40, 0, 0, 2, "Release", "ms");
 def_p(23, 1, 5000, 1, 150, 0, 0, 2, "Tail length", "ms");
 def_p(24, 1, 500, 1, 20, 0, 0, 2, "Tail xfade", "ms");
+def_p(18, 1, 32, 1, 16, 0, 0, 2, "Polyphony", "");
+def_p(17, -48, 12, 0.1, 0, 1, 0, 2, "Volume", "dB");
 
 def_p(7, 0, 16, 1, 0, 0, 3, 3, "MIDI channel", "");
 def_p(8, 0, 127, 1, 0, 0, 2, 3, "Lowest note", "");
 def_p(9, 0, 127, 1, 127, 0, 2, 3, "Highest note", "");
 def_p(22, 0, 24, 1, 2, 0, 0, 3, "Bend range", "st");
-def_p(12, 0, 200, 1, 0, 0, 0, 3, "Rnd pitch", "ct");
+def_p(12, 0, 2400, 1, 0, 0, 0, 3, "Rnd pitch", "ct");
 def_p(13, 0, 12, 0.1, 0, 1, 0, 3, "Rnd gain", "dB");
 def_p(14, 0, 100, 1, 50, 0, 0, 3, "Vel. sens.", "%");
 
@@ -646,6 +700,7 @@ function fmt_param(k, dst) local(d, v, n)
     d[5] == 0 ? sprintf(dst, "%.0f", v) : d[5] == 1 ? sprintf(dst, "%.1f", v) : sprintf(dst, "%.2f", v);
     d[1] < 0 && v > 0 ? ( strcpy(#fmt_tmp, "+"); strcat(#fmt_tmp, dst); strcpy(dst, #fmt_tmp); );
     strlen(540 + k) > 0 ? ( strcat(dst, " "); strcat(dst, 540 + k); );
+    k == K_RATE ? ( sprintf(#fmt_tmp, "  x%.2f", 2 ^ (v / 12)); strcat(dst, #fmt_tmp); );   // speed factor
   );
 );
 
@@ -827,7 +882,7 @@ while (midirecv(mofs, m1, m2, m3)) (
       queue_event(mofs, 3, 0, 0);
     ) : mst == 0xE0 ? (
       pb_val = ((m3 * 128 + m2) - 8192) / 8192;
-      rate_mul = 2 ^ ((slider21 + pb_val * slider22) / 12);
+      apply_bend();
     );
   );
   midisend(mofs, m1, m2, m3);
@@ -847,28 +902,30 @@ v = VOICE;
 loop(NV,
   v[0] ? (
     p  = v[1];
-    ip = p | 0;
-    fr = p - ip;
-    q  = BUF + ip*2;
-    l = q[0] + (q[2] - q[0]) * fr;
-    r = q[1] + (q[3] - q[1]) * fr;
+    vstep  = v[3] * speed_mul;        // read speed: per-voice rate x Rate slider (x bend)
+    vratio = v[12] * pitch_mul;       // pitch ratio: per-voice x Pitch slider (x bend)
+    dograin = abs(vratio - 1) > 0.0001;
+    dograin ? grain_read(p, vratio, vstep, v[13], v[14], v[2]) : plain_read(p);
+    l = rd_l;
+    r = rd_r;
     venv = v[5];
     v[6] > 0 ? (
       venv -= v[6];
     ) : venv < 1 ? (
       venv += att_inc; venv > 1 ? venv = 1;
     );
-    vstep = v[3] * rate_mul;          // per-voice rate x global playback rate / pitch bend
     v[11] > 0 ? (
       // equal-power crossfade: outgoing cursor (v[10]) -> tail (v[1])
-      xo = v[10]; xi = xo | 0; xq = BUF + xi*2; xfr = xo - xi;
+      xo = v[10];
+      dograin ? grain_read(xo, vratio, vstep, v[13], v[14], v[2]) : plain_read(xo);
       xa = sin(v[11] * 1.5707963267949);   // outgoing gain
       xb = cos(v[11] * 1.5707963267949);   // incoming gain
-      l = l * xb + (xq[0] + (xq[2] - xq[0]) * xfr) * xa;
-      r = r * xb + (xq[1] + (xq[3] - xq[1]) * xfr) * xa;
+      l = l * xb + rd_l * xa;
+      r = r * xb + rd_r * xa;
       v[10] = xo + vstep;
       v[11] = max(0, v[11] - xf_inc);
     );
+    dograin ? ( v[13] += gr_inc; v[13] >= 1 ? v[13] -= 1; );
     rem = (v[2] - p) / vstep;
     g = v[4] * venv * (rem < endfade_len ? rem / endfade_len : 1);
     oL += l * g;
@@ -965,7 +1022,7 @@ gfx_getdropfile(0) ? (
 gfx_setfont(1);
 gfx_set(0.95, 0.65, 0.2, 1);
 gfx_x = 10; gfx_y = 8;
-gfx_drawstr("ONSET RR SAMPLER");
+gfx_drawstr("I F* HATE SAMPLERS SAMPLER");
 gfx_set(0.8, 0.8, 0.82, 1);
 gfx_x += 14;
 gfx_drawstr(#status);
