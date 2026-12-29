@@ -33,6 +33,8 @@ In the Reaper resource folder go to effects and copy downloaded effects into the
 
 `IFHSS/IFHSS.jsfx` (shown in REAPER as *I F\* HATE SAMPLERS SAMPLER (IFHSS)*) is a MIDI sampler that cuts a recording into one-shots for you and cycles through them as round robins.
 
+It is part of my Weird Sh\*t label. Since v1.5.0 the window follows the label's look: light paper ground, hairlines, one signal colour and tick-field sliders.
+
 * **Load from the Media Explorer:** drag one or more files from the Media Explorer (or from Explorer/Finder) onto the plugin window. Hold **Shift** while dropping, or turn on *Append on drop*, to add files to the ones already loaded.
 * **Automatic onset detection:** a long file with many hits (e.g. 20 footstep variations) is split into separate slices. Adjust *Onset sensitivity*, *Gate threshold*, *Min. time between hits*, *Pre-roll* and *Trim silent tails* until the markers fit. The analysis runs again when you change any of these.
 * **Round robin:** every incoming note plays the next slice. Modes: *Sequential*, *Random*, *Random (no repeat)* (a shuffle that never plays the same hit twice in a row) and *Key-mapped* (lowest note = slice 1, the next note = slice 2, …).
