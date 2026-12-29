@@ -1,5 +1,5 @@
 desc: I F* HATE SAMPLERS SAMPLER (IFHSS)
-version: 1.4.0
+version: 1.5.0
 author: Marcin Sobczak
 about:
   # I F* HATE SAMPLERS SAMPLER (IFHSS)
@@ -15,13 +15,10 @@ about:
   for reading the Media Explorer selection; falls back to selected items /
   a file dialog).
 changelog:
-  - Renamed to "I F* HATE SAMPLERS SAMPLER" (IFHSS): file is now IFHSS/IFHSS.jsfx and the
-    companion actions are "IFHSS - ...". Projects using the old OnsetRRSampler need the FX re-added.
-  - New Pitch control: granular pitch shift that keeps the length, next to Rate (varispeed)
-  - "Pitch mods" switch: key tracking, random pitch and pitch bend act on Rate or on Pitch
-  - Grain size control for the pitch shifter
-  - Random pitch range raised to +/- 2400 cents
-  - Rate display shows the speed factor
+  - New look under the Weird Sh*t label: light paper ground, hairline borders, one signal colour,
+    tick-field sliders, waveform drawn as vertical lines, no fills or glow
+  - Triggered slices draw a fading line figure; buttons invert briefly on click
+  - Hovering a control darkens its label; the whole row is the drag area
 provides:
   [script main=main,mediaexplorer] IFHSS - Load Media Explorer selection.lua
   [script main=main,mediaexplorer] IFHSS - Append Media Explorer selection.lua
@@ -351,8 +348,8 @@ function compute_peaks() local(b, a, e, step, j, p, v, pk)
 
 function set_status()
 (
-  nfiles == 0 ? strcpy(#status, "Drop audio files here (from Media Explorer, Explorer or Finder)")
-  : sprintf(#status, "%d file(s), %d slices", nfiles, nslices);
+  nfiles == 0 ? strcpy(#status, "no files yet")
+  : sprintf(#status, "%d %s / %d slices", nfiles, nfiles == 1 ? "file" : "files", nslices);
 );
 
 // process pending file list (strings 300..300+pend_n-1)
@@ -633,7 +630,7 @@ function def_p(sl, mn, mx, st, df, dec, kind, grp, label, unit) local(d)
 );
 function opt(k, i, txt) ( strcpy(600 + k*8 + i, txt); );
 
-strcpy(590, "DETECTION"); strcpy(591, "PLAYBACK"); strcpy(592, "ENVELOPE / VOICES"); strcpy(593, "MIDI / HUMANIZE");
+strcpy(590, "DETECT"); strcpy(591, "PLAY"); strcpy(592, "VOICE"); strcpy(593, "MIDI / HUMANIZE");
 
 def_p(1, 1, 30, 0.5, 9, 1, 0, 0, "Sensitivity", "dB");
 def_p(2, -90, -10, 1, -45, 0, 0, 0, "Gate", "dB");
@@ -699,40 +696,113 @@ function fmt_param(k, dst) local(d, v, n)
   ) : (
     d[5] == 0 ? sprintf(dst, "%.0f", v) : d[5] == 1 ? sprintf(dst, "%.1f", v) : sprintf(dst, "%.2f", v);
     d[1] < 0 && v > 0 ? ( strcpy(#fmt_tmp, "+"); strcat(#fmt_tmp, dst); strcpy(dst, #fmt_tmp); );
-    strlen(540 + k) > 0 ? ( strcat(dst, " "); strcat(dst, 540 + k); );
-    k == K_RATE ? ( sprintf(#fmt_tmp, "  x%.2f", 2 ^ (v / 12)); strcat(dst, #fmt_tmp); );   // speed factor
+    !g_nounit ? (
+      strlen(540 + k) > 0 ? ( strcat(dst, " "); strcat(dst, 540 + k); );
+      k == K_RATE ? ( sprintf(#fmt_tmp, "  x%.2f", 2 ^ (v / 12)); strcat(dst, #fmt_tmp); );   // speed factor
+    );
   );
 );
 
-// one control row: label + bar; handles click / drag / wheel / reset
-function param_row(k, x, y, w, h) local(d, v, lw, bx, bw, hov, t, frac, z, tw, th, now)
+// ---------- Weird Sh*t look ----------
+// Six colour roles, one job each (WEIRD_SH-T_Workflows/brand/color.md):
+//   paper_light  pressed / lifted surface      paper   the ground
+//   shadow       faint axes only               signal  waveform, generative lines, display-only marks
+//   deep         small labels, units           ink     values, touchable borders, armed state
+// PROVISIONAL values: TouchGrain's palette (from "End of the World") until IFHSS
+// gets its own source artwork. Change only these six lines to retint the plugin.
+PAL = 16400;              // 6 roles * 3
+C_PAPERL = 0; C_PAPER = 1; C_SHADOW = 2; C_SIGNAL = 3; C_DEEP = 4; C_INK = 5;
+function set_role(k, cr, cg, cb) ( PAL[k*3] = cr / 255; PAL[k*3+1] = cg / 255; PAL[k*3+2] = cb / 255; );
+set_role(C_PAPERL, 216, 214, 216);
+set_role(C_PAPER,  194, 192, 194);
+set_role(C_SHADOW, 168, 168, 172);
+set_role(C_SIGNAL, 122, 152, 173);
+set_role(C_DEEP,    58,  74,  85);
+set_role(C_INK,     26,  26,  30);
+
+function col(k, a) ( gfx_set(PAL[k*3], PAL[k*3+1], PAL[k*3+2], a); );
+
+// fonts: 1 product name, 2 values (mono), 3 labels (mono, small)
+function fonts()
+(
+  gfx_setfont(1, "Arial", 24);
+  gfx_setfont(2, "Courier New", 14);
+  gfx_setfont(3, "Courier New", 12);
+);
+
+function upcase(src, dst) local(i, c)
+(
+  strcpy(dst, src);
+  i = 0;
+  loop(strlen(dst),
+    c = str_getchar(dst, i);
+    c >= 97 && c <= 122 ? str_setchar(dst, i, c - 32);
+    i += 1;
+  );
+);
+
+function text_at(str, x, y, k, fnt) ( gfx_setfont(fnt); col(k, 1); gfx_x = x; gfx_y = y; gfx_drawstr(str); );
+function text_right(str, xr, y, k, fnt) local(tw, th)
+(
+  gfx_setfont(fnt); col(k, 1);
+  gfx_measurestr(str, tw, th);
+  gfx_x = xr - tw; gfx_y = y; gfx_drawstr(str);
+  xr - tw;                // returns left edge
+);
+
+// one control row (30 px): label above-left, value above-right,
+// numbers get a tick field (ink up to the value, signal after, tall tick at the value),
+// lists get a hairline box. Handles click / drag / wheel / reset.
+function param_row(k, x, y, w, h) local(d, v, hov, act, t, frac, z, n, i, a, zi, lo, hi, tx, fy, xl, now)
 (
   d = PDEF + k*PF;
   v = slider(d[0]);
-  lw = floor(w * 0.42);
-  bx = x + lw; bw = w - lw;
-  hov = mouse_x >= bx && mouse_x < bx + bw && mouse_y >= y && mouse_y < y + h;
+  hov = mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h - 2;
+  act = hov || g_drag == k + 1;
 
-  gfx_set(0.72, 0.72, 0.76, 1);
-  gfx_x = x; gfx_y = y + 3;
-  gfx_drawstr(500 + k);
+  upcase(500 + k, #lab);
+  text_at(#lab, x, y, act ? C_INK : C_DEEP, 3);
 
-  gfx_set(hov || g_drag == k + 1 ? 0.24 : 0.19, hov || g_drag == k + 1 ? 0.24 : 0.19, hov || g_drag == k + 1 ? 0.27 : 0.21, 1);
-  gfx_rect(bx, y, bw, h - 2);
-  d[6] != 1 && d[6] != 3 ? (
-    frac = (v - d[1]) / (d[2] - d[1]);
-    z = d[1] < 0 && d[2] > 0 ? (0 - d[1]) / (d[2] - d[1]) : 0;   // bipolar: fill from zero
-    gfx_set(0.85, 0.55, 0.15, 0.55);
-    gfx_rect(bx + bw * min(z, frac), y, max(1, bw * abs(frac - z)), h - 2);
+  d[6] == 1 || d[6] == 3 ? (
+    // list: hairline box with the option and a chevron
+    fmt_param(k, #pv);
+    col(C_INK, 1);
+    gfx_rect(x, y + 13, w, 16, 0);
+    text_at(#pv, x + 5, y + 14, C_INK, 3);
+    text_right(">", x + w - 5, y + 14, C_INK, 3);
   ) : (
-    gfx_set(0.85, 0.55, 0.15, 0.9);
-    gfx_triangle(bx + bw - 10, y + 6, bx + bw - 4, y + 6, bx + bw - 7, y + h - 7);
+    // number: value + unit right-aligned, unit in deep
+    g_nounit = 1; fmt_param(k, #pv); g_nounit = 0;
+    strcpy(#pu, 540 + k);
+    k == K_RATE ? ( sprintf(#pu, "st x%.2f", 2 ^ (v / 12)); );
+    xl = x + w;
+    strlen(#pu) > 0 ? xl = text_right(#pu, xl, y + 1, C_DEEP, 3) - 6;
+    text_right(#pv, xl, y - 1, C_INK, 2);
+
+    fy = y + 17;
+    n = max(12, floor(w / 5));
+    frac = (v - d[1]) / (d[2] - d[1]);
+    z = d[1] < 0 && d[2] > 0 ? (0 - d[1]) / (d[2] - d[1]) : 0;   // bipolar: ink from zero
+    a  = floor(frac * (n - 1) + 0.5);
+    zi = floor(z * (n - 1) + 0.5);
+    lo = min(a, zi); hi = max(a, zi);
+    i = 0;
+    loop(n,
+      tx = floor(x + (i + 0.5) * w / n);
+      i == a ? (
+        col(C_INK, 1);
+        gfx_line(tx, fy - 2, tx, fy + 11, 0);
+        gfx_line(tx + 1, fy - 2, tx + 1, fy + 11, 0);
+      ) : i >= lo && i <= hi ? (
+        col(C_INK, 1);
+        gfx_line(tx, fy + 1, tx, fy + 8, 0);
+      ) : (
+        col(C_SIGNAL, 0.7);
+        gfx_line(tx, fy + 1, tx, fy + 8, 0);
+      );
+      i += 1;
+    );
   );
-  fmt_param(k, #pv);
-  gfx_set(0.95, 0.95, 0.97, 1);
-  gfx_measurestr(#pv, tw, th);
-  gfx_x = bx + (bw - tw) / 2; gfx_y = y + (h - 2 - th) / 2;
-  gfx_drawstr(#pv);
 
   hov ? (
     clicked ? (
@@ -743,7 +813,7 @@ function param_row(k, x, y, w, h) local(d, v, lw, bx, bw, hov, t, frac, z, tw, t
       ) : d[6] == 1 ? (
         set_param(k, v + 1 > d[2] ? d[1] : v + 1); // list: next option
       ) : (
-        g_drag = k + 1; g_dx0 = mouse_x; g_dv0 = v; g_dw = bw;
+        g_drag = k + 1; g_dx0 = mouse_x; g_dv0 = v; g_dw = w;
       );
       g_lastk = k; g_lastt = now;
     );
@@ -762,16 +832,27 @@ function param_row(k, x, y, w, h) local(d, v, lw, bx, bw, hov, t, frac, z, tw, t
   );
 );
 
-// ---------- GUI helpers ----------
-function btn(x, y, w, h, label, active) local(hov, tw, th)
+// button: label left, glyph right, hairline ink box.
+// armed = filled ink with paper text; a click inverts it for 80 ms.
+function btn(x, y, w, h, label, glyph, armed) local(hov, inv, fg, tw, th)
 (
   hov = mouse_x >= x && mouse_x < x + w && mouse_y >= y && mouse_y < y + h;
-  active ? gfx_set(0.85, 0.55, 0.15, 1) : hov ? gfx_set(0.33, 0.33, 0.38, 1) : gfx_set(0.25, 0.25, 0.29, 1);
-  gfx_rect(x, y, w, h);
-  active ? gfx_set(0.1, 0.1, 0.1, 1) : gfx_set(0.88, 0.88, 0.92, 1);
+  hov && clicked ? ( g_inv_x = x; g_inv_t = time_precise(); );
+  inv = armed;
+  g_inv_x == x && time_precise() - g_inv_t < 0.08 ? inv = !inv;
+  inv ? (
+    col(C_INK, 1); gfx_rect(x, y, w, h);
+    fg = C_PAPERL;
+  ) : (
+    hov ? ( col(C_PAPERL, 1); gfx_rect(x, y, w, h); );
+    col(C_INK, 1); gfx_rect(x, y, w, h, 0);
+    fg = C_INK;
+  );
+  gfx_setfont(3); col(fg, 1);
   gfx_measurestr(label, tw, th);
-  gfx_x = x + (w - tw) / 2; gfx_y = y + (h - th) / 2;
-  gfx_drawstr(label);
+  gfx_x = x + 8; gfx_y = y + (h - th) / 2; gfx_drawstr(label);
+  gfx_measurestr(glyph, tw, th);
+  gfx_x = x + w - 8 - tw; gfx_drawstr(glyph);
   hov && clicked;
 );
 
@@ -996,10 +1077,11 @@ s_rd ? (
 );
 
 @gfx 900 600
-// ---------- colours & layout ----------
-gfx_clear = 0x1c1a18;
-gfx_setfont(1, "Arial", 14);
-gfx_setfont(2, "Arial", 12);
+// Layout: top rail (name, status), the slice field leads, one hairline, then four
+// columns of hairline controls. Everything on one paper ground; no boxes or fills.
+fonts();
+gfx_clear = floor(PAL[3]*255 + 0.5) + floor(PAL[4]*255 + 0.5) * 256 + floor(PAL[5]*255 + 0.5) * 65536;
+col(C_PAPER, 1); gfx_rect(0, 0, gfx_w, gfx_h);
 
 clicked = (mouse_cap & 1) && !(g_lastcap & 1);
 rclicked = (mouse_cap & 2) && !(g_lastcap & 2);
@@ -1014,103 +1096,115 @@ gfx_getdropfile(0) ? (
     req_append = (append_mode || (mouse_cap & 8)) ? 1 : 0;
     req_restore = 0;
     req_load = 1;
-    strcpy(#status, "Loading / analysing...");
+    strcpy(#status, "loading / analysing...");
   );
 );
 
-// ---------- header ----------
-gfx_setfont(1);
-gfx_set(0.95, 0.65, 0.2, 1);
-gfx_x = 10; gfx_y = 8;
-gfx_drawstr("I F* HATE SAMPLERS SAMPLER");
-gfx_set(0.8, 0.8, 0.82, 1);
-gfx_x += 14;
-gfx_drawstr(#status);
+M = 16;
+wx = M; ww = max(50, gfx_w - 2*M);
+
+// ---------- top rail ----------
+text_at("i f* hate samplers sampler", M, 12, C_INK, 1);
+text_right("WEIRD SH*T  /  IFHSS", gfx_w - M, 9, C_DEEP, 3);
+strcpy(#g_tmp, #status);
 nfiles > 0 ? (
   basename(100, #g_name);
-  gfx_set(0.55, 0.55, 0.6, 1);
-  gfx_x += 14;
-  nfiles > 1 ? sprintf(#g_tmp, "%s  (+%d more)", #g_name, nfiles - 1) : strcpy(#g_tmp, #g_name);
-  gfx_drawstr(#g_tmp);
+  strcat(#g_tmp, "  /  ");
+  strcat(#g_tmp, #g_name);
+  nfiles > 1 ? ( sprintf(#g_name, " +%d", nfiles - 1); strcat(#g_tmp, #g_name); );
 );
+strlen(#g_tmp) > 52 ? ( strcpy_from(#g_name, #g_tmp, strlen(#g_tmp) - 49); strcpy(#g_tmp, "..."); strcat(#g_tmp, #g_name); );
+text_right(#g_tmp, gfx_w - M, 25, C_INK, 2);
+col(C_INK, 0.35); gfx_line(M, 46, gfx_w - M, 46, 0);
 
-// ---------- waveform area ----------
-PANEL_H = 18 + 7*22 + 8;
-wx = 10; wy = 32; ww = max(50, gfx_w - 20); wh = max(60, gfx_h - wy - 66 - PANEL_H);
-gfx_set(0.12, 0.12, 0.13, 1);
-gfx_rect(wx, wy, ww, wh);
+// ---------- slice field (lead) ----------
+PANEL_H = 310;
+wy = 58; wh = max(60, gfx_h - wy - PANEL_H);
+g_mid = floor(wy + wh / 2);
 
 trig_count != g_seen_trig ? ( g_seen_trig = trig_count; g_flash = 1; g_flash_slice = last_slice; );
 
+col(C_SHADOW, 0.55); gfx_line(wx + 4, g_mid, wx + ww - 5, g_mid, 0);
+
 total > 0 ? (
-  // slices
-  gfx_setfont(2);
+  // waveform: one vertical line every 2 px, taller and more opaque where louder.
+  // Outside any slice (trimmed tails, deleted hits) it stays faint.
+  g_norm = peak_max > 0 ? 1 / peak_max : 1;
+  g_s = 0;
+  g_x = 0;
+  while (g_x < ww - 8) (
+    b1 = floor(g_x / (ww - 8) * PEAKN);
+    b2 = max(b1 + 1, floor((g_x + 2) / (ww - 8) * PEAKN));
+    pk = 0; g_j = b1;
+    loop(b2 - b1, PEAK[g_j] > pk ? pk = PEAK[g_j]; g_j += 1; );
+    pk = min(1, pk * g_norm);
+    g_f = (b1 + 0.5) / PEAKN * total;
+    while (g_s < nslices - 1 && SL_END[g_s] <= g_f) ( g_s += 1; );
+    g_in = nslices > 0 && g_f >= SL_START[g_s] && g_f < SL_END[g_s];
+    g_h = pk * (wh / 2 - 14);
+    col(C_SIGNAL, g_in ? 0.55 + 0.4 * pk : 0.18 + 0.2 * pk);
+    gfx_line(wx + 4 + g_x, g_mid - g_h, wx + 4 + g_x, g_mid + g_h, 0);
+    g_x += 2;
+  );
+
+  // the triggered slice: straight lines between a point walking along the floor and a
+  // point climbing the onset marker. The curved edge is not drawn; it appears where the
+  // lines crowd. It fades with the hit.
+  g_flash > 0 && g_flash_slice >= 0 && g_flash_slice < nslices ? (
+    x1 = wx + 4 + SL_START[g_flash_slice] / total * (ww - 8);
+    x2 = wx + 4 + SL_END[g_flash_slice] / total * (ww - 8);
+    g_i = 1;
+    loop(44,
+      g_t = g_i / 44;
+      col(C_SIGNAL, (0.55 * (1 - g_t) + 0.05) * g_flash);
+      gfx_line(x1 + g_t * (x2 - x1), wy + wh - 2, x1, wy + 8 + g_t * (wh - 10), 1);
+      g_i += 1;
+    );
+  );
+
+  // slice markers: ink hairline + number
   g_i = 0;
   loop(nslices,
-    x1 = wx + SL_START[g_i] / total * ww;
-    x2 = wx + SL_END[g_i] / total * ww;
-    g_i == g_flash_slice && g_flash > 0 ? (
-      gfx_set(0.95, 0.6, 0.15, 0.15 + 0.45 * g_flash);
-    ) : (
-      g_i & 1 ? gfx_set(0.25, 0.42, 0.55, 0.35) : gfx_set(0.22, 0.5, 0.42, 0.35);
-    );
-    gfx_rect(x1, wy, max(1, x2 - x1), wh);
-    gfx_set(1, 0.75, 0.2, 0.9);
-    gfx_line(x1, wy, x1, wy + wh);
-    x2 - x1 > 14 ? (
-      gfx_set(1, 1, 1, 0.75);
-      gfx_x = x1 + 3; gfx_y = wy + 3;
-      gfx_drawnumber(g_i + 1, 0);
+    x1 = floor(wx + 4 + SL_START[g_i] / total * (ww - 8));
+    x2 = wx + 4 + SL_END[g_i] / total * (ww - 8);
+    col(C_INK, 0.55); gfx_line(x1, wy + 1, x1, wy + wh - 2, 0);
+    x2 - x1 > 18 ? (
+      g_i < 9 ? sprintf(#g_num, "0%d", g_i + 1) : sprintf(#g_num, "%d", g_i + 1);
+      text_at(#g_num, x1 + 3, wy + 4, C_DEEP, 3);
     );
     g_i += 1;
   );
 
-  // waveform
-  g_mid = wy + wh / 2;
-  g_norm = peak_max > 0 ? 1 / peak_max : 1;
-  gfx_set(0.78, 0.82, 0.85, 0.9);
-  g_x = 0;
-  loop(ww,
-    b1 = floor(g_x / ww * PEAKN);
-    b2 = max(b1 + 1, floor((g_x + 1) / ww * PEAKN));
-    pk = 0; g_j = b1;
-    loop(b2 - b1, PEAK[g_j] > pk ? pk = PEAK[g_j]; g_j += 1; );
-    g_h = min(1, pk * g_norm) * wh * 0.46;
-    gfx_line(wx + g_x, g_mid - g_h, wx + g_x, g_mid + g_h);
-    g_x += 1;
-  );
-
-  // file boundaries
-  gfx_set(0.9, 0.3, 0.3, 0.9);
+  // file boundaries: double ink line
   g_i = 1;
   loop(nfiles - 1,
-    x1 = wx + FILE_START[g_i] / total * ww;
-    gfx_line(x1, wy, x1, wy + wh);
-    gfx_line(x1 + 1, wy, x1 + 1, wy + wh);
+    x1 = floor(wx + 4 + FILE_START[g_i] / total * (ww - 8));
+    col(C_INK, 0.9);
+    gfx_line(x1 - 1, wy + 1, x1 - 1, wy + wh - 2, 0);
+    gfx_line(x1 + 1, wy + 1, x1 + 1, wy + wh - 2, 0);
     g_i += 1;
   );
 
   // playheads
-  gfx_set(1, 1, 1, 0.9);
+  col(C_INK, 1);
   g_v = VOICE;
   loop(NV,
-    g_v[0] ? ( x1 = wx + g_v[1] / total * ww; gfx_line(x1, wy, x1, wy + wh); );
+    g_v[0] ? ( x1 = floor(wx + 4 + g_v[1] / total * (ww - 8)); gfx_line(x1, wy + 1, x1, wy + wh - 2, 0); );
     g_v += VF;
   );
 
-  // next slice indicator (sequential mode)
+  // next slice (sequential mode): small ink triangle under the field
   slider6 == 0 && nslices > 0 ? (
     g_s = rr_next < nslices ? rr_next : 0;
-    x1 = wx + SL_START[g_s] / total * ww;
-    gfx_set(1, 0.75, 0.2, 1);
-    gfx_triangle(x1 - 5, wy + wh, x1 + 5, wy + wh, x1, wy + wh - 8);
+    x1 = wx + 4 + SL_START[g_s] / total * (ww - 8);
+    col(C_INK, 1);
+    gfx_triangle(x1 - 4, wy + wh + 8, x1 + 4, wy + wh + 8, x1, wy + wh + 2);
   );
 
-  // mouse on waveform
+  // mouse on the field
   mouse_x >= wx && mouse_x < wx + ww && mouse_y >= wy && mouse_y < wy + wh ? (
-    g_f = floor((mouse_x - wx) / ww * total);
-    gfx_set(1, 1, 1, 0.25);
-    gfx_line(mouse_x, wy, mouse_x, wy + wh);
+    g_f = floor(max(0, min(1, (mouse_x - wx - 4) / (ww - 8))) * total);
+    col(C_INK, 0.25); gfx_line(mouse_x, wy + 1, mouse_x, wy + wh - 2, 0);
     clicked ? (
       (mouse_cap & 8) ? ( edit_pos = g_f; req_edit = 1; )
       : (mouse_cap & 16) ? ( edit_pos = g_f; req_edit = 2; )
@@ -1122,43 +1216,44 @@ total > 0 ? (
     rclicked ? ( edit_pos = g_f; req_edit = 3; );
   );
 ) : (
-  gfx_setfont(1);
-  gfx_set(0.5, 0.5, 0.55, 1);
-  strcpy(#g_tmp, "Drag one-shots or long multi-hit recordings here from the Media Explorer");
+  gfx_setfont(2);
+  col(C_DEEP, 1);
+  strcpy(#g_tmp, "drop one-shots or long multi-hit takes here, from the Media Explorer");
   gfx_measurestr(#g_tmp, g_tw, g_th);
-  gfx_x = wx + (ww - g_tw) / 2; gfx_y = wy + wh / 2 - g_th;
+  gfx_x = wx + (ww - g_tw) / 2; gfx_y = g_mid - g_th - 6;
   gfx_drawstr(#g_tmp);
-  strcpy(#g_tmp, "(shift+drop or 'Append on drop' adds to existing files)");
+  gfx_setfont(3);
+  strcpy(#g_tmp, "shift+drop, or arm 'append drop', to add to what is loaded");
   gfx_measurestr(#g_tmp, g_tw, g_th);
-  gfx_x = wx + (ww - g_tw) / 2; gfx_y = wy + wh / 2 + 4;
+  gfx_x = wx + (ww - g_tw) / 2; gfx_y = g_mid + 8;
   gfx_drawstr(#g_tmp);
 );
 
-g_flash > 0 ? g_flash = max(0, g_flash - 0.06);
+// ink border: the field is touchable
+col(C_INK, 0.9); gfx_rect(wx, wy, ww, wh, 0);
 
-// ---------- footer ----------
-gfx_setfont(2);
-by = wy + wh + 8;
-btn(wx, by, 90, 22, "Re-detect", 0) ? req_redetect = 1;
-btn(wx + 98, by, 70, 22, "Clear", 0) ? req_clear = 1;
-btn(wx + 176, by, 120, 22, "Append on drop", append_mode) ? append_mode = !append_mode;
+g_flash > 0 ? g_flash = max(0, g_flash - 0.03);
 
-// ---------- parameter panel ----------
-py = by + 32;
-g_colw = (ww - 3*14) / 4;
+// ---------- under the field: hint + buttons ----------
+by = wy + wh + 12;
+text_at("click audition / shift split / alt merge / right-click delete", wx, by + 5, C_DEEP, 3);
+btn(gfx_w - M - 340, by, 104, 22, "re-detect", "->", 0) ? req_redetect = 1;
+btn(gfx_w - M - 228, by, 104, 22, "clear", "x", 0) ? req_clear = 1;
+btn(gfx_w - M - 116, by, 116, 22, "append drop", "o", append_mode) ? append_mode = !append_mode;
+
+// ---------- controls ----------
+py = by + 36;
+col(C_INK, 0.35); gfx_line(M, py - 4, gfx_w - M, py - 4, 0);
+g_colw = floor((ww - 3*24) / 4);
 g_c = 0;
 loop(4,
-  g_px = wx + g_c * (g_colw + 14);
-  gfx_set(0.95, 0.65, 0.2, 1);
-  gfx_x = g_px; gfx_y = py;
-  gfx_drawstr(590 + g_c);
-  gfx_set(0.95, 0.65, 0.2, 0.35);
-  gfx_line(g_px, py + 15, g_px + g_colw, py + 15);
+  g_px = wx + g_c * (g_colw + 24);
+  text_at(590 + g_c, g_px, py + 2, C_INK, 3);
   g_row = 0; g_k = 0;
   loop(NP,
     g_d = PDEF + g_k*PF;
     g_d[7] == g_c ? (
-      param_row(g_k, g_px, py + 20 + g_row*22, g_colw, 22);
+      param_row(g_k, g_px, py + 22 + g_row*30, g_colw, 30);
       g_row += 1;
     );
     g_k += 1;
@@ -1175,8 +1270,8 @@ g_drag > 0 ? (
 );
 mouse_wheel = 0;
 
-gfx_set(0.55, 0.55, 0.6, 1);
-gfx_x = wx; gfx_y = gfx_h - 18;
-gfx_drawstr("Waveform: click audition | Shift+click split | Alt+click remove split | Right-click delete.   Controls: drag/wheel, Shift fine, double/right-click default");
+// ---------- bottom rail: how to use the controls, and the version ----------
+text_at("drag or wheel to set / shift fine / double- or right-click resets", wx, gfx_h - 18, C_DEEP, 3);
+text_right("v1.5.0", gfx_w - M, gfx_h - 18, C_DEEP, 3);
 
 g_lastcap = mouse_cap;
