@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="Marcins JSFX" commit="a5c734a536f35d758a13e88993e5459c137f14a5">
+<index version="1" name="Marcins JSFX" commit="206cdfb6a59087218f26285e5098f5afb31331e6">
   <category name="Allpass">
     <reapack name="Allpass.jsfx" type="effect" desc="Allpass filter">
       <metadata>
@@ -106,6 +106,13 @@
         <source>https://github.com/MartinS9001/ReaJSFX/raw/93bd37c30bc318cf9e7a03780d28156fc0b50201/IFHSS/IFHSS.jsfx</source>
         <source main="main mediaexplorer" type="script" file="IFHSS - Load Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/93bd37c30bc318cf9e7a03780d28156fc0b50201/IFHSS/IFHSS%20-%20Load%20Media%20Explorer%20selection.lua</source>
         <source main="main mediaexplorer" type="script" file="IFHSS - Append Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/93bd37c30bc318cf9e7a03780d28156fc0b50201/IFHSS/IFHSS%20-%20Append%20Media%20Explorer%20selection.lua</source>
+      </version>
+      <version name="1.5.1" author="Marcin Sobczak" time="2026-12-30T10:34:10Z">
+        <changelog><![CDATA[- Stronger colours: waveform, ticks and labels are much easier to see. Same palette, darker and
+  more saturated blue, darker blue-grey labels, bolder small text, firmer hairlines]]></changelog>
+        <source>https://github.com/MartinS9001/ReaJSFX/raw/6f94024fba7e3bf70987d0a3d02aba0a8c319d48/IFHSS/IFHSS.jsfx</source>
+        <source main="main mediaexplorer" type="script" file="IFHSS - Load Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/6f94024fba7e3bf70987d0a3d02aba0a8c319d48/IFHSS/IFHSS%20-%20Load%20Media%20Explorer%20selection.lua</source>
+        <source main="main mediaexplorer" type="script" file="IFHSS - Append Media Explorer selection.lua">https://github.com/MartinS9001/ReaJSFX/raw/6f94024fba7e3bf70987d0a3d02aba0a8c319d48/IFHSS/IFHSS%20-%20Append%20Media%20Explorer%20selection.lua</source>
       </version>
     </reapack>
   </category>
