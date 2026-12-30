@@ -1,5 +1,5 @@
 desc: I F* HATE SAMPLERS SAMPLER (IFHSS)
-version: 1.5.0
+version: 1.5.1
 author: Marcin Sobczak
 about:
   # I F* HATE SAMPLERS SAMPLER (IFHSS)
@@ -15,10 +15,8 @@ about:
   for reading the Media Explorer selection; falls back to selected items /
   a file dialog).
 changelog:
-  - New look under the Weird Sh*t label: light paper ground, hairline borders, one signal colour,
-    tick-field sliders, waveform drawn as vertical lines, no fills or glow
-  - Triggered slices draw a fading line figure; buttons invert briefly on click
-  - Hovering a control darkens its label; the whole row is the drag area
+  - Stronger colours: waveform, ticks and labels are much easier to see. Same palette, darker and
+    more saturated blue, darker blue-grey labels, bolder small text, firmer hairlines
 provides:
   [script main=main,mediaexplorer] IFHSS - Load Media Explorer selection.lua
   [script main=main,mediaexplorer] IFHSS - Append Media Explorer selection.lua
@@ -708,16 +706,17 @@ function fmt_param(k, dst) local(d, v, n)
 //   paper_light  pressed / lifted surface      paper   the ground
 //   shadow       faint axes only               signal  waveform, generative lines, display-only marks
 //   deep         small labels, units           ink     values, touchable borders, armed state
-// PROVISIONAL values: TouchGrain's palette (from "End of the World") until IFHSS
-// gets its own source artwork. Change only these six lines to retint the plugin.
+// TouchGrain's palette (from "End of the World"), strengthened for visibility in v1.5.1:
+// same hues, signal 1.7 -> 3.6:1 and deep 5.1 -> 7.3:1 on paper, shadow a step darker.
+// Paper and ink unchanged. Change only these six lines to retint the plugin.
 PAL = 16400;              // 6 roles * 3
 C_PAPERL = 0; C_PAPER = 1; C_SHADOW = 2; C_SIGNAL = 3; C_DEEP = 4; C_INK = 5;
 function set_role(k, cr, cg, cb) ( PAL[k*3] = cr / 255; PAL[k*3+1] = cg / 255; PAL[k*3+2] = cb / 255; );
 set_role(C_PAPERL, 216, 214, 216);
 set_role(C_PAPER,  194, 192, 194);
-set_role(C_SHADOW, 168, 168, 172);
-set_role(C_SIGNAL, 122, 152, 173);
-set_role(C_DEEP,    58,  74,  85);
+set_role(C_SHADOW, 148, 148, 154);
+set_role(C_SIGNAL,  52,  98, 134);
+set_role(C_DEEP,    36,  50,  62);
 set_role(C_INK,     26,  26,  30);
 
 function col(k, a) ( gfx_set(PAL[k*3], PAL[k*3+1], PAL[k*3+2], a); );
@@ -727,7 +726,7 @@ function fonts()
 (
   gfx_setfont(1, "Arial", 24);
   gfx_setfont(2, "Courier New", 14);
-  gfx_setfont(3, "Courier New", 12);
+  gfx_setfont(3, "Courier New", 12, 'b');   // bold: thin mono labels were hard to read
 );
 
 function upcase(src, dst) local(i, c)
@@ -797,7 +796,7 @@ function param_row(k, x, y, w, h) local(d, v, hov, act, t, frac, z, n, i, a, zi,
         col(C_INK, 1);
         gfx_line(tx, fy + 1, tx, fy + 8, 0);
       ) : (
-        col(C_SIGNAL, 0.7);
+        col(C_SIGNAL, 1);
         gfx_line(tx, fy + 1, tx, fy + 8, 0);
       );
       i += 1;
@@ -1115,7 +1114,7 @@ nfiles > 0 ? (
 );
 strlen(#g_tmp) > 52 ? ( strcpy_from(#g_name, #g_tmp, strlen(#g_tmp) - 49); strcpy(#g_tmp, "..."); strcat(#g_tmp, #g_name); );
 text_right(#g_tmp, gfx_w - M, 25, C_INK, 2);
-col(C_INK, 0.35); gfx_line(M, 46, gfx_w - M, 46, 0);
+col(C_INK, 0.6); gfx_line(M, 46, gfx_w - M, 46, 0);
 
 // ---------- slice field (lead) ----------
 PANEL_H = 310;
@@ -1124,7 +1123,7 @@ g_mid = floor(wy + wh / 2);
 
 trig_count != g_seen_trig ? ( g_seen_trig = trig_count; g_flash = 1; g_flash_slice = last_slice; );
 
-col(C_SHADOW, 0.55); gfx_line(wx + 4, g_mid, wx + ww - 5, g_mid, 0);
+col(C_SHADOW, 1); gfx_line(wx + 4, g_mid, wx + ww - 5, g_mid, 0);
 
 total > 0 ? (
   // waveform: one vertical line every 2 px, taller and more opaque where louder.
@@ -1142,7 +1141,7 @@ total > 0 ? (
     while (g_s < nslices - 1 && SL_END[g_s] <= g_f) ( g_s += 1; );
     g_in = nslices > 0 && g_f >= SL_START[g_s] && g_f < SL_END[g_s];
     g_h = pk * (wh / 2 - 14);
-    col(C_SIGNAL, g_in ? 0.55 + 0.4 * pk : 0.18 + 0.2 * pk);
+    col(C_SIGNAL, g_in ? 0.8 + 0.2 * pk : 0.3 + 0.25 * pk);
     gfx_line(wx + 4 + g_x, g_mid - g_h, wx + 4 + g_x, g_mid + g_h, 0);
     g_x += 2;
   );
@@ -1156,7 +1155,7 @@ total > 0 ? (
     g_i = 1;
     loop(44,
       g_t = g_i / 44;
-      col(C_SIGNAL, (0.55 * (1 - g_t) + 0.05) * g_flash);
+      col(C_SIGNAL, (0.75 * (1 - g_t) + 0.1) * g_flash);
       gfx_line(x1 + g_t * (x2 - x1), wy + wh - 2, x1, wy + 8 + g_t * (wh - 10), 1);
       g_i += 1;
     );
@@ -1167,7 +1166,7 @@ total > 0 ? (
   loop(nslices,
     x1 = floor(wx + 4 + SL_START[g_i] / total * (ww - 8));
     x2 = wx + 4 + SL_END[g_i] / total * (ww - 8);
-    col(C_INK, 0.55); gfx_line(x1, wy + 1, x1, wy + wh - 2, 0);
+    col(C_INK, 0.8); gfx_line(x1, wy + 1, x1, wy + wh - 2, 0);
     x2 - x1 > 18 ? (
       g_i < 9 ? sprintf(#g_num, "0%d", g_i + 1) : sprintf(#g_num, "%d", g_i + 1);
       text_at(#g_num, x1 + 3, wy + 4, C_DEEP, 3);
@@ -1204,7 +1203,7 @@ total > 0 ? (
   // mouse on the field
   mouse_x >= wx && mouse_x < wx + ww && mouse_y >= wy && mouse_y < wy + wh ? (
     g_f = floor(max(0, min(1, (mouse_x - wx - 4) / (ww - 8))) * total);
-    col(C_INK, 0.25); gfx_line(mouse_x, wy + 1, mouse_x, wy + wh - 2, 0);
+    col(C_INK, 0.4); gfx_line(mouse_x, wy + 1, mouse_x, wy + wh - 2, 0);
     clicked ? (
       (mouse_cap & 8) ? ( edit_pos = g_f; req_edit = 1; )
       : (mouse_cap & 16) ? ( edit_pos = g_f; req_edit = 2; )
@@ -1230,7 +1229,7 @@ total > 0 ? (
 );
 
 // ink border: the field is touchable
-col(C_INK, 0.9); gfx_rect(wx, wy, ww, wh, 0);
+col(C_INK, 1); gfx_rect(wx, wy, ww, wh, 0);
 
 g_flash > 0 ? g_flash = max(0, g_flash - 0.03);
 
@@ -1243,7 +1242,7 @@ btn(gfx_w - M - 116, by, 116, 22, "append drop", "o", append_mode) ? append_mode
 
 // ---------- controls ----------
 py = by + 36;
-col(C_INK, 0.35); gfx_line(M, py - 4, gfx_w - M, py - 4, 0);
+col(C_INK, 0.6); gfx_line(M, py - 4, gfx_w - M, py - 4, 0);
 g_colw = floor((ww - 3*24) / 4);
 g_c = 0;
 loop(4,
@@ -1272,6 +1271,6 @@ mouse_wheel = 0;
 
 // ---------- bottom rail: how to use the controls, and the version ----------
 text_at("drag or wheel to set / shift fine / double- or right-click resets", wx, gfx_h - 18, C_DEEP, 3);
-text_right("v1.5.0", gfx_w - M, gfx_h - 18, C_DEEP, 3);
+text_right("v1.5.1", gfx_w - M, gfx_h - 18, C_DEEP, 3);
 
 g_lastcap = mouse_cap;
